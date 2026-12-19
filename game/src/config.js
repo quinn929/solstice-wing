@@ -88,7 +88,7 @@ export const SORTIES = [
     id: 'lighthouse',
     code: 'SORTIE 02',
     name: 'LIGHTHOUSE RUN',
-    subtitle: 'Conserve fuel across outer reefs & buzz the beacon',
+    subtitle: 'Conserve fuel, buzz the beacon & drop supply crate [G]',
     windKnots: 8,
     windDirDeg: 25,
     startFuel: 76,

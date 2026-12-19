@@ -208,6 +208,45 @@ function createTreesAndStacks(seed) {
     group.add(m);
   }
 
+  // Shoreline foam halos & coastal dusk cabins
+  const foamMat = new THREE.MeshBasicMaterial({
+    color: 0xe6f3f5,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  for (const isl of ISLANDS) {
+    const foam = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.05, 36), foamMat);
+    foam.rotation.x = -Math.PI / 2;
+    foam.scale.set(isl.rx * 0.92, isl.rz * 0.92, 1);
+    foam.position.set(isl.x, 0.35, isl.z);
+    group.add(foam);
+  }
+
+  const cabinBody = new THREE.MeshStandardMaterial({ color: 0xd9cbb8, roughness: 0.8 });
+  const cabinRoof = new THREE.MeshStandardMaterial({ color: 0x9b4c3a, roughness: 0.78 });
+  const winGlow = new THREE.MeshBasicMaterial({ color: 0xffd07a });
+  const cabins = [
+    { x: -120, z: -410 },
+    { x: -145, z: -425 },
+    { x: -1020, z: 95 },
+    { x: -990, z: 108 },
+    { x: 1560, z: -780 },
+  ];
+  for (const cb of cabins) {
+    const ch = getTerrainHeight(cb.x, cb.z);
+    if (ch < 2.2) continue;
+    const house = new THREE.Mesh(new THREE.BoxGeometry(10, 6.5, 8), cabinBody);
+    house.position.set(cb.x, ch + 2.6, cb.z);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(8.2, 4.6, 4), cabinRoof);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.set(cb.x, ch + 7.8, cb.z);
+    const wGlow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), winGlow);
+    wGlow.position.set(cb.x, ch + 2.8, cb.z + 4.1);
+    group.add(house, roof, wGlow);
+  }
+
   return group;
 }
 
@@ -306,9 +345,14 @@ function createRunwayAndAirport(papiLights) {
   for (let x = -RUNWAY.length / 2; x <= RUNWAY.length / 2; x += 32) {
     const useAmber = Math.abs(x) > RUNWAY.length / 2 - 90;
     for (const side of [-1, 1]) {
+      const lx = RUNWAY.centerX + x;
+      const lz = RUNWAY.centerZ + side * (RUNWAY.width * 0.5 + 1.8);
       const bulb = new THREE.Mesh(edgeGeo, useAmber ? amberMat : whiteMat);
-      bulb.position.set(RUNWAY.centerX + x, y + 0.55, RUNWAY.centerZ + side * (RUNWAY.width * 0.5 + 1.8));
+      bulb.position.set(lx, y + 0.55, lz);
       group.add(bulb);
+      const halo = getGlowSprite(useAmber ? 0xffa828 : 0xffeccc, 5.2, 0.55);
+      halo.position.set(lx, y + 0.6, lz);
+      group.add(halo);
     }
   }
 
@@ -346,6 +390,9 @@ function createRunwayAndAirport(papiLights) {
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 8), lampMat);
     lamp.position.set(px - 0.55, y + 0.92, pz);
     group.add(lamp);
+    const halo = getGlowSprite(i < 2 ? 0xff3b3b : 0xfff4dd, 5.8, 0.62);
+    halo.position.set(px - 0.65, y + 0.95, pz);
+    group.add(halo);
     papiLights.push(lampMat);
   }
 
@@ -465,6 +512,10 @@ function createLighthouse() {
   lantern.position.y = 45;
   group.add(lantern);
 
+  const lanternGlow = getGlowSprite(0xffcb52, 48, 0.9);
+  lanternGlow.position.y = 45.5;
+  group.add(lanternGlow);
+
   const cap = new THREE.Mesh(
     new THREE.ConeGeometry(4.5, 4, 12),
     new THREE.MeshStandardMaterial({ color: 0x223044 })
@@ -493,37 +544,96 @@ function createLighthouse() {
   return { group, beamPivot };
 }
 
+function createGlowTexture(innerHex = 'rgba(255,220,140,1)', midHex = 'rgba(255,155,60,0.4)') {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  g.addColorStop(0, innerHex);
+  g.addColorStop(0.32, midHex);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+const SHARED_GLOW = {};
+function getGlowSprite(colorHex, size, opacity = 0.85) {
+  if (!SHARED_GLOW[colorHex]) {
+    const col = new THREE.Color(colorHex);
+    const r = Math.round(col.r * 255);
+    const g = Math.round(col.g * 255);
+    const b = Math.round(col.b * 255);
+    SHARED_GLOW[colorHex] = createGlowTexture(
+      'rgba(255,250,235,0.95)',
+      `rgba(${r},${g},${b},0.55)`
+    );
+  }
+  const s = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: SHARED_GLOW[colorHex],
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  s.scale.set(size, size, 1);
+  return s;
+}
+
+function createCloudTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const puffs = [
+    { x: 64, y: 74, rx: 48, ry: 28 },
+    { x: 112, y: 58, rx: 60, ry: 38 },
+    { x: 162, y: 66, rx: 52, ry: 32 },
+    { x: 200, y: 78, rx: 38, ry: 22 },
+  ];
+  for (const p of puffs) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(1, p.ry / p.rx);
+    const g = ctx.createRadialGradient(0, -p.rx * 0.22, p.rx * 0.08, 0, 0, p.rx);
+    g.addColorStop(0, 'rgba(255, 240, 212, 0.9)');
+    g.addColorStop(0.45, 'rgba(252, 178, 134, 0.56)');
+    g.addColorStop(0.78, 'rgba(130, 74, 108, 0.22)');
+    g.addColorStop(1, 'rgba(130, 74, 108, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, p.rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  return new THREE.CanvasTexture(c);
+}
+
 function createClouds(seed) {
   const rng = createRng(seed + 101);
   const group = new THREE.Group();
-  const cloudMat = new THREE.MeshStandardMaterial({
-    color: 0xffdfc4,
-    emissive: 0x9c5548,
-    emissiveIntensity: 0.34,
-    roughness: 0.96,
-    flatShading: true,
-    transparent: true,
-    opacity: 0.84,
-  });
-  const puffGeo = new THREE.DodecahedronGeometry(1, 1);
+  const cloudTex = createCloudTexture();
 
-  for (let i = 0; i < 32; i++) {
-    const cluster = new THREE.Group();
+  for (let i = 0; i < 36; i++) {
     const cx = -2800 + rng() * 6800;
     const cz = -2400 + rng() * 4800;
-    const cy = 500 + rng() * 440;
-    // Keep clear overhead corridor directly behind cover heading tape
-    if (cx > -400 && cx < 300 && cz > -620 && cz < -260) continue;
-
-    const puffs = 3 + Math.floor(rng() * 4);
-    for (let p = 0; p < puffs; p++) {
-      const m = new THREE.Mesh(puffGeo, cloudMat);
-      m.scale.set(60 + rng() * 90, 18 + rng() * 22, 48 + rng() * 78);
-      m.position.set((rng() - 0.5) * 145, (rng() - 0.5) * 18, (rng() - 0.5) * 115);
-      cluster.add(m);
-    }
-    cluster.position.set(cx, cy, cz);
-    group.add(cluster);
+    const cy = 460 + rng() * 520;
+    if (cx > -420 && cx < 320 && cz > -650 && cz < -240) continue;
+    const mat = new THREE.SpriteMaterial({
+      map: cloudTex,
+      transparent: true,
+      opacity: 0.68 + rng() * 0.26,
+      fog: true,
+      depthWrite: false,
+    });
+    const sp = new THREE.Sprite(mat);
+    const w = 420 + rng() * 540;
+    sp.scale.set(w, w * (0.34 + rng() * 0.14), 1);
+    sp.position.set(cx, cy, cz);
+    group.add(sp);
   }
   return group;
 }

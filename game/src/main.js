@@ -129,6 +129,14 @@ function handleAction(action, payload) {
     showBanner(sim.flaps ? 'FLAPS EXTENDED' : 'FLAPS RETRACTED', 1.2);
     return;
   }
+  if (action === 'dropSupply' && gameState === 'play') {
+    const res = missions.dropSupplyCrate(sim);
+    if (res) {
+      audio.playRing();
+      showBanner('SUPPLY CRATE RELEASED!', 1.8);
+    }
+    return;
+  }
   if (action === 'togglePause' && gameState === 'play') {
     paused = !paused;
     return;
@@ -182,16 +190,31 @@ function renderFrame(dt) {
 
       const captured = missions.checkCapture(sim);
       if (captured) {
+        sim.combo = Math.min(4, (sim.combo || 0) + 1);
+        sim.bestCombo = Math.max(sim.bestCombo || 0, sim.combo);
+        const pts = captured.points * sim.combo;
+        sim.score = (sim.score || 0) + pts;
         sim.fuel = Math.min(100, sim.fuel + captured.fuelBonus);
-        effects.spawnBurst(captured.pos, 0xffb838, 16, 22, 0.85);
+        effects.spawnBurst(captured.pos, captured.bullseye ? 0xffe46b : 0xffb838, 18, 22, 0.85);
         audio.playRing();
         const doneAll = captured.ringIndex >= captured.totalRings;
         showBanner(
           doneAll
             ? `ALL RINGS CLEARED! RETURN & LAND ON RUNWAY`
-            : `${captured.label} CLEARED (+${captured.fuelBonus}% FUEL)`,
+            : `${captured.bullseye ? 'BULLSEYE! ' : ''}${captured.label} +${pts} (${sim.combo}×)`,
           2.6
         );
+      }
+
+      const dropRes = missions.updateCrates(dt);
+      if (dropRes) {
+        if (dropRes.delivered) {
+          sim.score = (sim.score || 0) + dropRes.points;
+          showBanner(`CRATE DELIVERED! ${dropRes.dist}M (+${dropRes.points})`, 2.6);
+          audio.playRing();
+        } else {
+          showBanner(`DROP MISSED (${dropRes.dist}M OFF PAD)`, 2.0);
+        }
       }
 
       if (sim.lastEvent) {

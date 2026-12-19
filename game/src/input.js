@@ -22,6 +22,7 @@ export function createInput(canvas, onAction) {
       keys.add(code);
       if (code === 'KeyC') onAction('toggleCamera');
       else if (code === 'KeyF') onAction('toggleFlaps');
+      else if (code === 'KeyG') onAction('dropSupply');
       else if (code === 'KeyP' || code === 'Escape') onAction('togglePause');
       else if (code === 'KeyM') onAction('toggleMute');
       else if (code === 'KeyR') onAction('restart');

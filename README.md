@@ -21,6 +21,7 @@ Pilot a twin-boom STOL aircraft across a golden-dusk volcanic archipelago: manag
 - `Z` / `X` — Rudder yaw
 - `Shift` / `Ctrl` (or `E` / `Q` or Mouse Wheel) — Throttle up / down
 - `F` — Toggle flaps
+- `G` — Release parachute supply crate (Lighthouse Run drop zone)
 - `Space` / `B` — Wheel brakes / Airbrake
 - `C` — Toggle **Chase View** / **3D Cockpit View** (with live backlit instrument panel)
 - `1` / `2` / `3` / `Tab` — Select sortie

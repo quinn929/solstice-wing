@@ -8,6 +8,19 @@ export function createMissions(scene) {
   let currentSortie = null;
   let activeIndex = 0;
   let ringObjects = [];
+  let crates = [];
+  let dropsCompleted = 0;
+  const dropZonePos = new THREE.Vector3(1580, 32, -820);
+
+  // Supply drop target pad on Beacon Reef (Sortie 02)
+  const dropPad = new THREE.Mesh(
+    new THREE.RingGeometry(12, 22, 28),
+    new THREE.MeshBasicMaterial({ color: 0x5be6d8, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+  );
+  dropPad.rotation.x = -Math.PI / 2;
+  dropPad.position.set(1580, 33, -820);
+  dropPad.visible = false;
+  group.add(dropPad);
 
   // Runway approach gate indicator when returning to land
   const rwyBeacon = new THREE.Group();
@@ -65,9 +78,13 @@ export function createMissions(scene) {
 
   function load(sortie, startIdx = 0) {
     for (const r of ringObjects) group.remove(r.holder);
+    for (const c of crates) group.remove(c.mesh);
     ringObjects = [];
+    crates = [];
+    dropsCompleted = 0;
     currentSortie = sortie;
     activeIndex = Math.max(0, Math.min(sortie.rings.length, startIdx));
+    dropPad.visible = sortie.id === 'lighthouse';
 
     for (let i = 0; i < sortie.rings.length; i++) {
       const obj = buildRingMesh(sortie.rings[i], i);
@@ -130,15 +147,60 @@ export function createMissions(scene) {
     if (dist <= target.spec.radius + 7.5) {
       target.cleared = true;
       activeIndex += 1;
+      const bullseye = dist <= target.spec.radius * 0.52;
       return {
         ringIndex: activeIndex,
         totalRings: ringObjects.length,
         label: target.spec.label,
         pos: target.spec,
-        fuelBonus: currentSortie.ringFuelBonus,
+        bullseye,
+        fuelBonus: currentSortie.ringFuelBonus + (bullseye ? 4 : 0),
+        points: bullseye ? 500 : 250,
       };
     }
     return null;
+  }
+
+  function dropSupplyCrate(sim) {
+    if (!currentSortie || currentSortie.id !== 'lighthouse' || sim.onGround) return null;
+    const mesh = new THREE.Group();
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 2.2, 2.6),
+      new THREE.MeshStandardMaterial({ color: 0xf59e28, roughness: 0.5 })
+    );
+    const chute = new THREE.Mesh(
+      new THREE.ConeGeometry(4.2, 3.6, 10, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xfff5e4, side: THREE.DoubleSide })
+    );
+    chute.position.y = 4.6;
+    mesh.add(box, chute);
+    mesh.position.set(sim.x, sim.y - 2.2, sim.z);
+    group.add(mesh);
+    crates.push({ mesh, vx: sim.vx * 0.35, vy: -9.5, vz: sim.vz * 0.35, landed: false });
+    return { dropped: true };
+  }
+
+  function updateCrates(dt) {
+    let hitResult = null;
+    for (const c of crates) {
+      if (c.landed) continue;
+      c.mesh.position.x += c.vx * dt;
+      c.mesh.position.y += c.vy * dt;
+      c.mesh.position.z += c.vz * dt;
+      c.vx *= Math.pow(0.45, dt);
+      c.vz *= Math.pow(0.45, dt);
+      if (c.mesh.position.y <= 33) {
+        c.landed = true;
+        const d = Math.hypot(c.mesh.position.x - dropZonePos.x, c.mesh.position.z - dropZonePos.z);
+        if (d < 120) {
+          dropsCompleted += 1;
+          hitResult = { delivered: true, dist: Math.round(d), points: d < 45 ? 800 : 450 };
+        } else {
+          hitResult = { delivered: false, dist: Math.round(d), points: 0 };
+        }
+      }
+    }
+    return hitResult;
   }
 
   function getTargetInfo(sim) {
@@ -166,5 +228,14 @@ export function createMissions(scene) {
     };
   }
 
-  return { load, setProgress, syncVisuals, checkCapture, getTargetInfo };
+  return {
+    load,
+    setProgress,
+    syncVisuals,
+    checkCapture,
+    dropSupplyCrate,
+    updateCrates,
+    getTargetInfo,
+    getDropsCompleted: () => dropsCompleted,
+  };
 }

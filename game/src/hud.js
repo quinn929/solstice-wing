@@ -387,7 +387,7 @@ export function createHud(canvas) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#9bb5cf';
     ctx.font = '12px monospace';
-    ctx.fillText('W/S Pitch · A/D Roll · Shift/Ctrl Thr · F Flaps · C Cockpit', x0 + 26, h - 46);
+    ctx.fillText('W/S Pitch · A/D Roll · Shift/Ctrl Thr · F Flaps · G Drop · C Cockpit', x0 + 26, h - 46);
   }
 
   function drawResultOverlay(w, h, gameState, sim, sortie, targetInfo) {
@@ -422,11 +422,11 @@ export function createHud(canvas) {
     }
 
     const stats = [
+      { k: 'SCORE', v: String(sim.score || 0) },
       { k: 'TOUCHDOWN', v: ok ? `-${sim.touchdownFpm} FPM` : 'IMPACT' },
       { k: 'RINGS', v: `${targetInfo ? targetInfo.cleared : 0} / ${sortie.rings.length}` },
       { k: 'FUEL LEFT', v: `${Math.round(sim.fuel)}%` },
       { k: 'HULL', v: `${Math.round(sim.hull)}%` },
-      { k: 'TIME', v: `${sim.elapsed.toFixed(1)} S` },
     ];
     const colW = (cw - 56) / stats.length;
     stats.forEach((st, i) => {
@@ -543,6 +543,24 @@ export function createHud(canvas) {
     const aglFt = Math.round(sim.altitudeAgl * M_TO_FT);
     const hdgDeg = ((Math.round((sim.headingRad * 180) / Math.PI) % 360) + 360) % 360;
     const fpm = Math.round(sim.vy * MS_TO_FPM);
+
+    // Score & Chain badge top-right
+    fillGlassPanel(w - 178, 16, 160, 46, 8, 'rgba(255, 198, 112, 0.45)');
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#9bb5d1';
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(sim.combo > 1 ? `SCORE  ×${sim.combo} CHAIN` : 'SCORE', w - 30, 32);
+    ctx.fillStyle = '#ffe28f';
+    ctx.font = 'bold 21px monospace';
+    ctx.fillText(String(sim.score || 0).padStart(4, '0'), w - 30, 54);
+
+    if (sortie.id === 'lighthouse' && cameraMode !== 'cockpit') {
+      fillGlassPanel(18, 16, 166, 36, 8, '#5be6d8');
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#5be6d8';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText('SUPPLY DROP  [ G ]', 101, 38);
+    }
 
     drawHeadingTape(w, hdgDeg, targetInfo ? targetInfo.bearingDeg : hdgDeg);
 

@@ -79,13 +79,15 @@ export function createCameraRig(camera) {
       return;
     }
 
-    // Smooth chase camera with subtle speed-pull & stall buffet shake
-    const chaseDist = 16.4 + Math.min(2.6, sim.speed * 0.025);
-    const chaseHeight = 4.55;
+    // Smooth chase camera with subtle bank-offset 3/4 framing & stall buffet shake
+    const chaseDist = 15.8 + Math.min(2.4, sim.speed * 0.022);
+    const chaseHeight = 4.95;
     const shake = sim.stallWarning ? Math.sin(timeSec * 52) * 0.16 : 0;
+    const right = new THREE.Vector3(1, 0, 0).applyEuler(new THREE.Euler(0, -sim.headingRad, 0, 'YXZ'));
     desiredPos
       .set(sim.x, sim.y + shake, sim.z)
       .addScaledVector(forward, -chaseDist)
+      .addScaledVector(right, -sim.roll * 11.5)
       .add(new THREE.Vector3(0, chaseHeight, 0));
 
     desiredLook

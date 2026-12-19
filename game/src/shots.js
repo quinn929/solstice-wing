@@ -63,6 +63,8 @@ export function applyShotState({ shot, seed, missions, cameraRig, effects, aircr
     sim.landedSafe = true;
     sim.touchdownFpm = 148;
     sim.elapsed = 114.6;
+    sim.score = 3450;
+    sim.bestCombo = 4;
     missions.load(sortie, sortie.rings.length);
     missions.syncVisuals(4.2);
     cameraRig.setMode('chase');
@@ -98,26 +100,29 @@ export function applyShotState({ shot, seed, missions, cameraRig, effects, aircr
   const sortie = SORTIES[0];
   const sim = createFlightState(sortie);
   sim.x = -540;
-  sim.y = 102;
+  sim.y = 104;
   sim.z = -185;
   sim.headingRad = THREE.MathUtils.degToRad(62);
-  sim.pitch = 0.04;
-  sim.roll = -0.15;
-  sim.speed = 61;
+  sim.pitch = 0.045;
+  sim.roll = -0.22;
+  sim.speed = 64;
   sim.vx = Math.sin(sim.headingRad) * sim.speed;
-  sim.vy = 1.6;
+  sim.vy = 1.9;
   sim.vz = -Math.cos(sim.headingRad) * sim.speed;
-  sim.throttle = 0.78;
+  sim.throttle = 0.82;
   sim.flaps = false;
   sim.fuel = 86;
   sim.hull = 100;
+  sim.score = 1250;
+  sim.combo = 2;
+  sim.bestCombo = 2;
   sim.altitudeAgl = sim.y - 6;
 
   missions.load(sortie, 1); // Ring 2 (SPIRE PASS at -160, 128, -420) right ahead!
   missions.syncVisuals(1.2);
   aircraft.update(sim, 0.016, 1.2, true);
   const tips = aircraft.getTipPositions();
-  const backVec = new THREE.Vector3(-Math.sin(sim.headingRad), 0, Math.cos(sim.headingRad));
+  const backVec = new THREE.Vector3(-Math.sin(sim.headingRad), -0.02, Math.cos(sim.headingRad));
   effects.seedStraightTrail(tips.left, tips.right, backVec);
   cameraRig.setMode('chase');
   cameraRig.snapInstant(sim, 'play');

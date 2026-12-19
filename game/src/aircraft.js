@@ -204,17 +204,65 @@ export function createAircraft(scene) {
   propGroup.add(blurDisc);
   root.add(propGroup);
 
-  // Navigation lights & anti-collision beacon
+  // Navigation lights & anti-collision beacon with additive dusk glow halos
+  function makeNavGlow(hex, size) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const col = new THREE.Color(hex);
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.35, `rgba(${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)},0.65)`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(c),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    sp.scale.set(size, size, 1);
+    return sp;
+  }
+
   const portLight = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff3b3b }));
   portLight.position.set(-5.88, 2.02, 0.2);
+  const portGlow = makeNavGlow(0xff3838, 2.2);
+  portGlow.position.copy(portLight.position);
   const stbdLight = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: 0x3ef58c }));
   stbdLight.position.set(5.88, 2.02, 0.2);
+  const stbdGlow = makeNavGlow(0x3ef58c, 2.2);
+  stbdGlow.position.copy(stbdLight.position);
   const tailStrobeMat = new THREE.MeshBasicMaterial({ color: 0xfff4d6 });
   const tailStrobe = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), tailStrobeMat);
   tailStrobe.position.set(0, 2.24, 4.58);
+  const tailGlow = makeNavGlow(0xfff0c4, 1.9);
+  tailGlow.position.copy(tailStrobe.position);
   const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff4242 });
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), beaconMat);
   beacon.position.set(2.05, 2.42, 4.18);
+
+  // Soft ground contact shadow oval for runway scenes
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = 128;
+  shadowCanvas.height = 128;
+  const sCtx = shadowCanvas.getContext('2d');
+  const sg = sCtx.createRadialGradient(64, 64, 6, 64, 64, 58);
+  sg.addColorStop(0, 'rgba(6, 8, 14, 0.62)');
+  sg.addColorStop(0.65, 'rgba(6, 8, 14, 0.28)');
+  sg.addColorStop(1, 'rgba(6, 8, 14, 0)');
+  sCtx.fillStyle = sg;
+  sCtx.fillRect(0, 0, 128, 128);
+  const groundShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(13.5, 9.5),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false })
+  );
+  groundShadow.rotation.x = -Math.PI / 2;
+  groundShadow.position.set(0, -1.28, 0.3);
 
   const landingBeam = new THREE.Mesh(
     new THREE.ConeGeometry(1.4, 9, 10, 1, true),
@@ -228,7 +276,7 @@ export function createAircraft(scene) {
   );
   landingBeam.rotation.x = Math.PI / 2;
   landingBeam.position.set(0, -0.35, -7.2);
-  root.add(portLight, stbdLight, tailStrobe, beacon, landingBeam);
+  root.add(portLight, portGlow, stbdLight, stbdGlow, tailStrobe, tailGlow, beacon, groundShadow, landingBeam);
 
   const leftTipAnchor = new THREE.Object3D();
   leftTipAnchor.position.set(-5.86, 2.02, 0.42);
@@ -260,7 +308,13 @@ export function createAircraft(scene) {
 
     const strobeOn = Math.sin(timeSec * 9.5) > 0.6;
     tailStrobeMat.color.setHex(strobeOn ? 0xffffff : 0x5c422c);
+    tailGlow.visible = strobeOn;
     beaconMat.color.setHex(Math.sin(timeSec * 5.2) > 0.2 ? 0xff4242 : 0x4b1212);
+    groundShadow.visible = sim.altitudeAgl < 24;
+    if (groundShadow.visible) {
+      groundShadow.position.y = -1.28 - sim.altitudeAgl;
+      groundShadow.material.opacity = Math.max(0.05, 1 - sim.altitudeAgl / 24);
+    }
     landingBeam.visible = sim.speed > 4 && (sim.altitudeAgl < 160 || sim.flaps);
   }
 
