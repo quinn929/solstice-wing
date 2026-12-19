@@ -102,7 +102,7 @@ export function applyShotState({ shot, seed, missions, cameraRig, effects, aircr
   sim.z = -185;
   sim.headingRad = THREE.MathUtils.degToRad(62);
   sim.pitch = 0.04;
-  sim.roll = -0.14;
+  sim.roll = -0.15;
   sim.speed = 61;
   sim.vx = Math.sin(sim.headingRad) * sim.speed;
   sim.vy = 1.6;

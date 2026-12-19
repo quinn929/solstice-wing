@@ -245,6 +245,18 @@ function renderFrame(dt) {
   renderer.render(scene, camera);
 
   const targetInfo = missions.getTargetInfo(sim);
+  let targetScreen = null;
+  if (targetInfo && gameState === 'play' && cameraRig.getMode() !== 'cockpit') {
+    const p = new THREE.Vector3(targetInfo.targetPos.x, targetInfo.targetPos.y, targetInfo.targetPos.z);
+    p.project(camera);
+    const w = hudCanvas.clientWidth || 1280;
+    const h = hudCanvas.clientHeight || 720;
+    targetScreen = {
+      x: (p.x * 0.5 + 0.5) * w,
+      y: (-p.y * 0.5 + 0.5) * h,
+      behind: p.z > 1,
+    };
+  }
   hud.render({
     sim,
     sortie: currentSortie,
@@ -255,6 +267,7 @@ function renderFrame(dt) {
     bannerText: frozenShot ? '' : bannerText,
     paused,
     braking,
+    targetScreen,
   });
 }
 

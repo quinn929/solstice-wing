@@ -99,13 +99,18 @@ export function createHud(canvas) {
     ctx.fillStyle = '#b9d1e8';
     ctx.fillText('KT', x0 + 84, y0 + 60);
 
-    // Speed bar gauge
+    // Speed bar & PFD tick ladder
     const barX = x0 + 12;
     const barY = y0 + 78;
     ctx.fillStyle = '#182438';
     ctx.fillRect(barX, barY, 104, 12);
     ctx.fillStyle = kts < 48 ? '#ff5555' : '#5be6d8';
     ctx.fillRect(barX, barY, 104 * Math.min(1, kts / 190), 12);
+    for (let i = 1; i <= 4; i++) {
+      const tx = barX + (i / 5) * 104;
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.fillRect(tx, barY - 2, 1.5, 16);
+    }
 
     // Throttle gauge
     ctx.fillStyle = '#9bb7d4';
@@ -462,7 +467,52 @@ export function createHud(canvas) {
     ctx.fillText('NEXT SORTIE [TAB]', b2x + bw * 0.5, by + 31);
   }
 
-  function render({ sim, sortie, targetInfo, gameState, cameraMode, selectedSortieIdx, bannerText, paused, braking }) {
+  function drawWaypointMarker(w, h, targetScreen, targetInfo) {
+    if (!targetScreen || !targetInfo || targetScreen.behind) return;
+    const x = targetScreen.x;
+    const y = targetScreen.y;
+    const pad = 42;
+    const clampedX = Math.max(pad, Math.min(w - pad, x));
+    const clampedY = Math.max(108, Math.min(h - 135, y));
+    const onScreen = x >= pad && x <= w - pad && y >= 108 && y <= h - 135;
+
+    ctx.save();
+    ctx.translate(clampedX, clampedY);
+    const col = targetInfo.allCleared ? '#62f295' : '#ffcf61';
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+
+    if (onScreen) {
+      // Subtle floating reticle brackets outside ring
+      const s = 44;
+      const b = 11;
+      ctx.beginPath();
+      ctx.moveTo(-s, -s + b); ctx.lineTo(-s, -s); ctx.lineTo(-s + b, -s);
+      ctx.moveTo(s - b, -s); ctx.lineTo(s, -s); ctx.lineTo(s, -s + b);
+      ctx.moveTo(-s, s - b); ctx.lineTo(-s, s); ctx.lineTo(-s + b, s);
+      ctx.moveTo(s - b, s); ctx.lineTo(s, s); ctx.lineTo(s, s - b);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(10, 16, 28, 0.72)';
+      roundRect(-52, s + 6, 104, 20, 5);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${targetInfo.distMeters}M`, 0, s + 20);
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${targetInfo.distMeters}M`, 0, 26);
+    }
+    ctx.restore();
+  }
+
+  function render({ sim, sortie, targetInfo, gameState, cameraMode, selectedSortieIdx, bannerText, paused, braking, targetScreen }) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = canvas.clientWidth || 1280;
     const h = canvas.clientHeight || 720;
@@ -496,19 +546,22 @@ export function createHud(canvas) {
 
     drawHeadingTape(w, hdgDeg, targetInfo ? targetInfo.bearingDeg : hdgDeg);
 
-    // Objective pill beneath heading tape
+    // Objective pill beneath heading tape (with wind badge)
     if (targetInfo) {
-      const objW = 410;
+      const objW = 486;
       const ox = w * 0.5 - objW * 0.5;
       fillGlassPanel(ox, 64, objW, 32, 8, targetInfo.allCleared ? '#62f295' : 'rgba(91, 230, 216, 0.45)');
       ctx.textAlign = 'center';
       ctx.fillStyle = targetInfo.allCleared ? '#62f295' : '#e8f6ff';
-      ctx.font = 'bold 14px monospace';
+      ctx.font = 'bold 13px monospace';
+      const windStr = `WIND ${String(sortie.windKnots || 0).padStart(2, '0')}KT`;
       const ringProgress = targetInfo.allCleared
-        ? `${sortie.name} · LAND RWY · ${targetInfo.distMeters}M`
-        : `${sortie.name} · RING ${targetInfo.cleared + 1}/${targetInfo.total} · ${targetInfo.label} · ${targetInfo.distMeters}M`;
+        ? `${sortie.name} · LAND RWY · ${targetInfo.distMeters}M · ${windStr}`
+        : `${sortie.name} · RING ${targetInfo.cleared + 1}/${targetInfo.total} · ${targetInfo.label} · ${targetInfo.distMeters}M · ${windStr}`;
       ctx.fillText(ringProgress, w * 0.5, 85);
     }
+
+    drawWaypointMarker(w, h, targetScreen, targetInfo);
 
     drawSpeedTape(h, kts, sim.throttle, sim.flaps, Boolean(braking));
     drawAltTape(w, h, altFt, fpm, aglFt);

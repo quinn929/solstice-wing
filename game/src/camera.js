@@ -49,14 +49,14 @@ export function createCameraRig(camera) {
     }
 
     if (gameState === 'complete' || gameState === 'crash') {
-      const a = timeSec * 0.25 + 0.45;
+      // Frame aircraft on the south-facing front-3/4 view with ocean & volcanic islands behind (away from hangar)
+      const a = timeSec * 0.22 - 1.15;
       desiredPos.set(
         sim.x + Math.cos(a) * 16.5,
-        sim.y + 4.8,
+        sim.y + 4.4,
         sim.z + Math.sin(a) * 16.5
       );
-      // Look slightly higher than aircraft so aircraft appears cleanly in the lower half below the summary card
-      desiredLook.set(sim.x - 3.5, sim.y + 4.2, sim.z);
+      desiredLook.set(sim.x + 2.2, sim.y + 3.9, sim.z + 1.5);
       if (!initialized) {
         smoothPos.copy(desiredPos);
         smoothLook.copy(desiredLook);
@@ -79,11 +79,12 @@ export function createCameraRig(camera) {
       return;
     }
 
-    // Smooth chase camera that never fights the pilot
-    const chaseDist = 17.5;
-    const chaseHeight = 4.6;
+    // Smooth chase camera with subtle speed-pull & stall buffet shake
+    const chaseDist = 16.4 + Math.min(2.6, sim.speed * 0.025);
+    const chaseHeight = 4.55;
+    const shake = sim.stallWarning ? Math.sin(timeSec * 52) * 0.16 : 0;
     desiredPos
-      .set(sim.x, sim.y, sim.z)
+      .set(sim.x, sim.y + shake, sim.z)
       .addScaledVector(forward, -chaseDist)
       .add(new THREE.Vector3(0, chaseHeight, 0));
 
