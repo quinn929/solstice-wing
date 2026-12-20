@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MS_TO_FPM, MS_TO_KT, PHYSICS, RUNWAY } from './config.js';
 import { getTerrainHeight, isOnRunway } from './world.js';
+import { sampleThermalLift } from './livingWorld.js';
 
 export function createFlightState(sortie) {
   if (sortie.airborneStart) {
@@ -158,9 +159,11 @@ export function stepFlightPhysics(sim, input, sortie, dt) {
     const targetVx = Math.sin(sim.headingRad) * Math.cos(sim.pitch) * sim.speed + windVx;
     const targetVz = -Math.cos(sim.headingRad) * Math.cos(sim.pitch) * sim.speed + windVz;
 
-    // Lift supports weight smoothly when above stall speed
+    // Lift supports weight smoothly when above stall speed (+ rising thermal updrafts!)
+    const thermalLift = sampleThermalLift(sim.x, sim.y, sim.z);
+    sim.inThermal = thermalLift > 0.4;
     const liftRatio = Math.min(1.18, Math.pow(sim.speed / (stallSpd + 3), 2)) * Math.cos(sim.roll * 0.55);
-    const targetVy = Math.sin(sim.pitch) * sim.speed - (1 - Math.min(1, liftRatio)) * 8.5;
+    const targetVy = Math.sin(sim.pitch) * sim.speed - (1 - Math.min(1, liftRatio)) * 8.5 + thermalLift;
 
     const resp = 1 - Math.exp(-3.8 * dt);
     sim.vx += (targetVx - sim.vx) * resp;

@@ -642,15 +642,15 @@ export function createWorld(scene, seed = 1) {
   scene.background = new THREE.Color(PALETTE.fog);
   scene.fog = new THREE.FogExp2(0xd97d4d, 0.000165);
 
-  const hemi = new THREE.HemisphereLight(0xffd5ad, 0x264163, 1.0);
+  const hemi = new THREE.HemisphereLight(0xffdfc0, 0x31547c, 1.24);
   scene.add(hemi);
 
-  const sunLight = new THREE.DirectionalLight(0xffd394, 2.35);
+  const sunLight = new THREE.DirectionalLight(0xffd79b, 2.45);
   sunLight.position.set(1800, 560, -820);
   scene.add(sunLight);
 
-  const fillLight = new THREE.DirectionalLight(0x7896d6, 0.62);
-  fillLight.position.set(-1200, 420, 900);
+  const fillLight = new THREE.DirectionalLight(0x88a8e8, 0.88);
+  fillLight.position.set(-1400, 560, 1000);
   scene.add(fillLight);
 
   scene.add(createSkyDome());

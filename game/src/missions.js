@@ -101,6 +101,18 @@ export function createMissions(scene) {
     }
   }
 
+  // Subtle floating flight-director guide beads between active ring and next ring
+  const guideGroup = new THREE.Group();
+  const guideBeads = [];
+  const beadMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.62 });
+  const beadGeo = new THREE.SphereGeometry(2.1, 8, 8);
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Mesh(beadGeo, beadMat);
+    guideGroup.add(b);
+    guideBeads.push(b);
+  }
+  group.add(guideGroup);
+
   function syncVisuals(timeSec) {
     for (let i = 0; i < ringObjects.length; i++) {
       const r = ringObjects[i];
@@ -127,6 +139,21 @@ export function createMissions(scene) {
     }
 
     const readyToLand = currentSortie && activeIndex >= ringObjects.length;
+    if (activeIndex < ringObjects.length - 1) {
+      const a = ringObjects[activeIndex].spec;
+      const b = ringObjects[activeIndex + 1].spec;
+      guideGroup.visible = true;
+      guideBeads.forEach((bead, idx) => {
+        const t = ((idx + 1) / (guideBeads.length + 1) + timeSec * 0.08) % 1;
+        bead.position.set(
+          a.x + (b.x - a.x) * t,
+          a.y + (b.y - a.y) * t + Math.sin(t * Math.PI) * 18,
+          a.z + (b.z - a.z) * t
+        );
+      });
+    } else {
+      guideGroup.visible = false;
+    }
     rwyBeacon.visible = Boolean(readyToLand);
     if (readyToLand) {
       const approachWest = currentSortie.id === 'crosswind';

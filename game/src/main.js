@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SORTIES } from './config.js';
 import { createWorld } from './world.js';
+import { createLivingWorld } from './livingWorld.js';
 import { createAircraft } from './aircraft.js';
 import { createCockpit } from './cockpit.js';
 import { createMissions } from './missions.js';
@@ -42,6 +43,7 @@ const shotParam = params.get('shot');
 const seedParam = Math.max(1, Number(params.get('seed')) || 1);
 
 const world = createWorld(scene, seedParam);
+const livingWorld = createLivingWorld(scene);
 const aircraft = createAircraft(scene);
 const cockpit = createCockpit(scene);
 const missions = createMissions(scene);
@@ -259,6 +261,7 @@ function renderFrame(dt) {
   }
 
   const inCockpit = gameState === 'play' && cameraRig.getMode() === 'cockpit';
+  livingWorld.update(frozenShot ? 1.4 : timeSec, sim, currentSortie, frozenShot ? shotParam : null);
   aircraft.update(sim, frozenShot ? 0 : dt, frozenShot ? 1.4 : timeSec, !inCockpit);
   cockpit.update(sim, inCockpit);
   if (!frozenShot) {
@@ -291,6 +294,7 @@ function renderFrame(dt) {
     paused,
     braking,
     targetScreen,
+    rivalInfo: livingWorld.getRivalInfo(),
   });
 }
 

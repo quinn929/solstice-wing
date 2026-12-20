@@ -512,7 +512,51 @@ export function createHud(canvas) {
     ctx.restore();
   }
 
-  function render({ sim, sortie, targetInfo, gameState, cameraMode, selectedSortieIdx, bannerText, paused, braking, targetScreen }) {
+  function drawIlsOverlay(w, h, sim) {
+    // Crisp ILS Localizer (horizontal) & Glideslope (vertical) indicators flanking forward windshield
+    const cx = w * 0.5;
+    const cy = h * 0.34;
+    const dist = Math.max(60, RUNWAY.centerX - RUNWAY.length * 0.5 + 78 - sim.x);
+    const slope = (Math.atan2(sim.y - RUNWAY.elevation, dist) * 180) / Math.PI;
+    const gsErr = Math.max(-1, Math.min(1, (slope - 3.6) / 2.2));
+    const locErr = Math.max(-1, Math.min(1, (sim.z - RUNWAY.centerZ) / 65));
+
+    // Vertical glideslope bar (right of center)
+    const gx = cx + 178;
+    ctx.strokeStyle = 'rgba(255, 224, 150, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(gx, cy - 58);
+    ctx.lineTo(gx, cy + 58);
+    ctx.stroke();
+    ctx.fillStyle = '#5be6d8';
+    ctx.beginPath();
+    const gy = cy + gsErr * 46;
+    ctx.moveTo(gx, gy - 7); ctx.lineTo(gx + 7, gy); ctx.lineTo(gx, gy + 7); ctx.lineTo(gx - 7, gy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('GS', gx + 12, cy + 4);
+
+    // Horizontal localizer bar (below center horizon above glare shield)
+    const ly = h * 0.5 - 32;
+    ctx.strokeStyle = 'rgba(255, 224, 150, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(cx - 72, ly);
+    ctx.lineTo(cx + 72, ly);
+    ctx.stroke();
+    const lx = cx - locErr * 58;
+    ctx.fillStyle = '#62f295';
+    ctx.beginPath();
+    ctx.moveTo(lx, ly - 7); ctx.lineTo(lx + 7, ly); ctx.lineTo(lx, ly + 7); ctx.lineTo(lx - 7, ly);
+    ctx.closePath();
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillText('ILS LOC', cx, ly - 12);
+  }
+
+  function render({ sim, sortie, targetInfo, gameState, cameraMode, selectedSortieIdx, bannerText, paused, braking, targetScreen, rivalInfo }) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = canvas.clientWidth || 1280;
     const h = canvas.clientHeight || 720;
@@ -544,8 +588,8 @@ export function createHud(canvas) {
     const hdgDeg = ((Math.round((sim.headingRad * 180) / Math.PI) % 360) + 360) % 360;
     const fpm = Math.round(sim.vy * MS_TO_FPM);
 
-    // Score & Chain badge top-right
-    fillGlassPanel(w - 178, 16, 160, 46, 8, 'rgba(255, 198, 112, 0.45)');
+    // Score, Chain & Rival pill top-right
+    fillGlassPanel(w - 190, 16, 172, 62, 8, 'rgba(255, 198, 112, 0.45)');
     ctx.textAlign = 'right';
     ctx.fillStyle = '#9bb5d1';
     ctx.font = 'bold 11px monospace';
@@ -553,6 +597,11 @@ export function createHud(canvas) {
     ctx.fillStyle = '#ffe28f';
     ctx.font = 'bold 21px monospace';
     ctx.fillText(String(sim.score || 0).padStart(4, '0'), w - 30, 54);
+    if (rivalInfo && cameraMode !== 'cockpit') {
+      ctx.fillStyle = '#ff998a';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`RIVAL ${rivalInfo.distToPlayer}M AHEAD`, w - 30, 71);
+    }
 
     if (sortie.id === 'lighthouse' && cameraMode !== 'cockpit') {
       fillGlassPanel(18, 16, 166, 36, 8, '#5be6d8');
@@ -584,9 +633,11 @@ export function createHud(canvas) {
     drawSpeedTape(h, kts, sim.throttle, sim.flaps, Boolean(braking));
     drawAltTape(w, h, altFt, fpm, aglFt);
 
-    // In chase mode show full bottom-center glass instrument pod; in cockpit mode let 3D panel shine
+    // In chase mode show full bottom-center glass instrument pod; in cockpit mode show ILS needles over windshield
     if (cameraMode !== 'cockpit') {
       drawInstrumentPod(w, h, sim, targetInfo);
+    } else if (sortie.id === 'crosswind' || (targetInfo && targetInfo.allCleared)) {
+      drawIlsOverlay(w, h, sim);
     }
 
     if (bannerText) {
