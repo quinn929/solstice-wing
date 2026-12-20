@@ -48,7 +48,7 @@ export function createCockpit(scene) {
   compassPod.position.set(0, 0.56, -0.68);
   root.add(compassPod);
 
-  // Subtle nose cowling visible beyond glare shield
+  // Subtle nose cowling visible beyond glare shield + front prop blur ring
   const noseHood = new THREE.Mesh(
     new THREE.BoxGeometry(0.74, 0.14, 1.2),
     new THREE.MeshStandardMaterial({ color: 0xc98226, roughness: 0.55, metalness: 0.18 })
@@ -56,6 +56,17 @@ export function createCockpit(scene) {
   noseHood.position.set(0, -0.24, -1.72);
   noseHood.rotation.x = 0.08;
   root.add(noseHood);
+
+  // Hero prop blur arcs peeking past nose hood (-3.55m ahead of cockpit eye)
+  const propBlurA = new THREE.Mesh(
+    new THREE.TorusGeometry(0.72, 0.045, 6, 20, Math.PI * 1.15),
+    new THREE.MeshBasicMaterial({ color: 0xffe6b8, transparent: true, opacity: 0.42, depthWrite: false })
+  );
+  propBlurA.position.set(0, 0.02, -3.1);
+  propBlurA.rotation.z = 0.5;
+  const propBlurB = propBlurA.clone();
+  propBlurB.rotation.z = 2.6;
+  root.add(propBlurA, propBlurB);
 
   // Throttle lever handle
   const leverStem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.15, 8), frameMat);

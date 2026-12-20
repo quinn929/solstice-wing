@@ -38,11 +38,11 @@ export function createCameraRig(camera) {
       // Dramatic low-angle 3/4 front-right view placing the aircraft cleanly in the right half of frame
       const orbitAngle = Math.sin(timeSec * 0.22) * 0.08;
       desiredPos.set(
-        sim.x + 11.5 * Math.cos(orbitAngle),
-        sim.y + 3.2,
-        sim.z + 11.2 + Math.sin(orbitAngle) * 1.4
+        sim.x + 9.6 * Math.cos(orbitAngle),
+        sim.y + 2.55,
+        sim.z + 9.8 + Math.sin(orbitAngle) * 1.1
       );
-      desiredLook.set(sim.x - 4.2, sim.y + 1.0, sim.z - 0.5);
+      desiredLook.set(sim.x - 3.6, sim.y + 1.15, sim.z - 0.4);
       camera.position.copy(desiredPos);
       camera.lookAt(desiredLook);
       return;
@@ -52,11 +52,11 @@ export function createCameraRig(camera) {
       // Frame aircraft on the south-facing front-3/4 view with ocean & volcanic islands behind (away from hangar)
       const a = timeSec * 0.22 - 1.15;
       desiredPos.set(
-        sim.x + Math.cos(a) * 16.5,
-        sim.y + 4.4,
-        sim.z + Math.sin(a) * 16.5
+        sim.x + Math.cos(a) * 12.8,
+        sim.y + 3.6,
+        sim.z + Math.sin(a) * 12.8
       );
-      desiredLook.set(sim.x + 2.2, sim.y + 3.9, sim.z + 1.5);
+      desiredLook.set(sim.x + 1.8, sim.y + 3.7, sim.z + 1.2);
       if (!initialized) {
         smoothPos.copy(desiredPos);
         smoothLook.copy(desiredLook);

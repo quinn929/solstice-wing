@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export const THERMALS = [
-  { x: -95, z: -135, radius: 58, topY: 240, strength: 6.2 },
+  { x: -655, z: -130, radius: 58, topY: 240, strength: 6.2 },
   { x: 240, z: 40, radius: 64, topY: 290, strength: 6.8 },
   { x: 1120, z: -260, radius: 70, topY: 320, strength: 7.4 },
 ];
@@ -170,16 +170,16 @@ export function createLivingWorld(scene) {
       b.position.y = 2.0 + Math.sin(timeSec * 2.2 + i) * 0.6;
     });
 
-    // Rival pace aircraft framing (silhouetted cleanly against the golden sky beside the target ring)
+    // Rival pace aircraft framing (silhouetted cleanly ahead-right between player and Gate 1 over Runway 27)
     if (frozenShotName === 'flight') {
       rival.visible = true;
       rivalState = {
-        x: -395,
-        y: 126,
-        z: -245,
-        headingRad: THREE.MathUtils.degToRad(58),
-        roll: -0.22,
-        distToPlayer: 158,
+        x: -648,
+        y: 108,
+        z: -32,
+        headingRad: THREE.MathUtils.degToRad(286),
+        roll: -0.26,
+        distToPlayer: 231,
       };
     } else if (frozenShotName === 'title' || frozenShotName === 'complete' || frozenShotName === 'crash') {
       rival.visible = false;

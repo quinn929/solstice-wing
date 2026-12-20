@@ -30,6 +30,8 @@ export function createInput(canvas, onAction) {
       else if (code === 'Digit1') onAction('selectSortie', 0);
       else if (code === 'Digit2') onAction('selectSortie', 1);
       else if (code === 'Digit3') onAction('selectSortie', 2);
+      else if (code === 'Digit4') onAction('selectSortie', 3);
+      else if (code === 'Digit5') onAction('selectSortie', 4);
       else if (code === 'Tab') {
         e.preventDefault();
         onAction('cycleSortie');

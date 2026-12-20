@@ -84,10 +84,22 @@ export function createMissions(scene) {
     dropsCompleted = 0;
     currentSortie = sortie;
     activeIndex = Math.max(0, Math.min(sortie.rings.length, startIdx));
-    dropPad.visible = sortie.id === 'lighthouse';
+    dropPad.visible = sortie.id === 'lighthouse' || sortie.id === 'relay';
 
     for (let i = 0; i < sortie.rings.length; i++) {
       const obj = buildRingMesh(sortie.rings[i], i);
+      // Add luminous additive halo ring for high contrast at thumbnail size
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(sortie.rings[i].radius, 3.4, 8, 36),
+        new THREE.MeshBasicMaterial({
+          color: 0xffb733,
+          transparent: true,
+          opacity: 0.24,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      obj.holder.add(halo);
       obj.cleared = i < activeIndex;
       ringObjects.push(obj);
     }
@@ -189,7 +201,7 @@ export function createMissions(scene) {
   }
 
   function dropSupplyCrate(sim) {
-    if (!currentSortie || currentSortie.id !== 'lighthouse' || sim.onGround) return null;
+    if (!currentSortie || (currentSortie.id !== 'lighthouse' && currentSortie.id !== 'relay') || sim.onGround) return null;
     const mesh = new THREE.Group();
     const box = new THREE.Mesh(
       new THREE.BoxGeometry(2.6, 2.2, 2.6),

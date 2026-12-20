@@ -8,10 +8,10 @@ export function applyShotState({ shot, seed, missions, cameraRig, effects, aircr
   if (shot === 'title') {
     const sortie = SORTIES[0];
     const sim = createFlightState(sortie);
-    sim.x = RUNWAY.centerX - 180;
+    sim.x = -1210;
     sim.y = RUNWAY.elevation + 1.38;
     sim.z = RUNWAY.centerZ;
-    sim.headingRad = THREE.MathUtils.degToRad(72);
+    sim.headingRad = THREE.MathUtils.degToRad(288);
     sim.throttle = 0.42;
     missions.load(sortie, 0);
     missions.syncVisuals(2.4);
@@ -95,17 +95,17 @@ export function applyShotState({ shot, seed, missions, cameraRig, effects, aircr
   }
 
   // Default 'flight' (1-flight.jpg COVER SHOT!):
-  // Chase view over golden archipelago & sparkling sea, aircraft centered with nav lights & contrails,
-  // glowing amber target ring directly ahead AND lit runway visible in the island vista!
+  // Chase view aligned with Runway 27 & giant amber Gate 1 ring straight ahead against the golden sunset sun!
+  // Lit runway edge lights, PAPI, control tower & islands visible below; rival aircraft & thermal ahead; full lit HUD.
   const sortie = SORTIES[0];
   const sim = createFlightState(sortie);
-  sim.x = -540;
-  sim.y = 104;
-  sim.z = -185;
-  sim.headingRad = THREE.MathUtils.degToRad(62);
-  sim.pitch = 0.045;
-  sim.roll = -0.22;
-  sim.speed = 64;
+  sim.x = -470;
+  sim.y = 97;
+  sim.z = 104;
+  sim.headingRad = THREE.MathUtils.degToRad(288);
+  sim.pitch = 0.035;
+  sim.roll = -0.24;
+  sim.speed = 63;
   sim.vx = Math.sin(sim.headingRad) * sim.speed;
   sim.vy = 1.9;
   sim.vz = -Math.cos(sim.headingRad) * sim.speed;
@@ -113,12 +113,12 @@ export function applyShotState({ shot, seed, missions, cameraRig, effects, aircr
   sim.flaps = false;
   sim.fuel = 86;
   sim.hull = 100;
-  sim.score = 1250;
+  sim.score = 1750;
   sim.combo = 2;
   sim.bestCombo = 2;
   sim.altitudeAgl = sim.y - 6;
 
-  missions.load(sortie, 1); // Ring 2 (SPIRE PASS at -160, 128, -420) right ahead!
+  missions.load(sortie, 0); // Ring 1 (GATE 1 at -840, 72, -15) dead ahead over Runway 27!
   missions.syncVisuals(1.2);
   aircraft.update(sim, 0.016, 1.2, true);
   const tips = aircraft.getTipPositions();

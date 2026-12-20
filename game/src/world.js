@@ -98,8 +98,8 @@ function createSunDisc() {
   halo.scale.set(3200, 3200, 1);
   group.add(halo);
 
-  group.position.set(5600, 1120, -2550);
-  group.lookAt(0, 200, 0);
+  group.position.set(-5326, 1060, -1730);
+  group.lookAt(0, 120, 0);
   return group;
 }
 
@@ -365,14 +365,29 @@ function createRunwayAndAirport(papiLights) {
     group.add(eastThr);
   }
 
-  // Approach strobe lead-in lights west of Runway 09
+  // Approach strobe lead-in lights on BOTH ends (east for Runway 27, west for Runway 09)
   const leadLights = [];
   for (let i = 1; i <= 6; i++) {
     const m = new THREE.MeshBasicMaterial({ color: 0xffc65a });
-    const lead = new THREE.Mesh(new THREE.SphereGeometry(1.05, 8, 8), m);
-    lead.position.set(RUNWAY.centerX - RUNWAY.length / 2 - i * 36, y + 0.9, RUNWAY.centerZ);
+    const lead = new THREE.Mesh(new THREE.SphereGeometry(1.15, 8, 8), m);
+    const lx = RUNWAY.centerX - RUNWAY.length / 2 - i * 36;
+    lead.position.set(lx, y + 0.9, RUNWAY.centerZ);
     group.add(lead);
+    const halo = getGlowSprite(0xffb338, 6.4, 0.62);
+    halo.position.set(lx, y + 1.0, RUNWAY.centerZ);
+    group.add(halo);
     leadLights.push(m);
+
+    // East-end Runway 27 lead-in strobes (aligned with sunset arrival corridor)
+    const m27 = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+    const lead27 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 8), m27);
+    const lx27 = RUNWAY.centerX + RUNWAY.length / 2 + i * 38;
+    lead27.position.set(lx27, y + 0.9, RUNWAY.centerZ);
+    group.add(lead27);
+    const halo27 = getGlowSprite(0xffbd4a, 6.2, 0.58);
+    halo27.position.set(lx27, y + 1.0, RUNWAY.centerZ);
+    group.add(halo27);
+    leadLights.push(m27);
   }
 
   // 4-light PAPI beside Runway 09 touchdown zone
@@ -645,12 +660,12 @@ export function createWorld(scene, seed = 1) {
   const hemi = new THREE.HemisphereLight(0xffdfc0, 0x31547c, 1.24);
   scene.add(hemi);
 
-  const sunLight = new THREE.DirectionalLight(0xffd79b, 2.45);
-  sunLight.position.set(1800, 560, -820);
+  const sunLight = new THREE.DirectionalLight(0xffd79b, 2.55);
+  sunLight.position.set(-1900, 580, -680);
   scene.add(sunLight);
 
-  const fillLight = new THREE.DirectionalLight(0x88a8e8, 0.88);
-  fillLight.position.set(-1400, 560, 1000);
+  const fillLight = new THREE.DirectionalLight(0x8caef0, 0.92);
+  fillLight.position.set(1500, 560, 900);
   scene.add(fillLight);
 
   scene.add(createSkyDome());

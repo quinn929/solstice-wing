@@ -202,6 +202,11 @@ export function createAircraft(scene) {
     new THREE.MeshBasicMaterial({ color: 0xe6dcc8, transparent: true, opacity: 0.24, side: THREE.DoubleSide })
   );
   propGroup.add(blurDisc);
+  const propRim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.06, 0.055, 6, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffc86b, transparent: true, opacity: 0.55 })
+  );
+  propGroup.add(propRim);
   root.add(propGroup);
 
   // Navigation lights & anti-collision beacon with additive dusk glow halos

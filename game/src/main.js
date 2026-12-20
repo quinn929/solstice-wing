@@ -95,6 +95,8 @@ function handleAction(action, payload) {
       currentSortie = SORTIES[selectedSortieIdx];
       sim = createFlightState(currentSortie);
       missions.load(currentSortie, 0);
+    } else {
+      startSortie(selectedSortieIdx);
     }
     return;
   }

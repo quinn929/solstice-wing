@@ -207,6 +207,18 @@ export function createHud(canvas) {
     ctx.lineTo(cx + 6, cy);
     ctx.lineTo(cx + 18, cy);
     ctx.stroke();
+
+    // Slip-skid inclinometer tube below attitude ball
+    ctx.fillStyle = 'rgba(10, 17, 29, 0.9)';
+    roundRect(cx - 16, cy + r + 4, 32, 11, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#4f6c88';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = Math.abs(rollRad) < 0.08 ? '#62f295' : '#ffd166';
+    ctx.beginPath();
+    ctx.arc(cx, cy + r + 9.5, 3.2, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   function drawArcMeter(cx, cy, r, label, pct, color) {
@@ -340,17 +352,17 @@ export function createHud(canvas) {
     ctx.fillText('ARCHIPELAGO RUN', x0 + 26, y0 + 109);
 
     ctx.fillStyle = '#cfdbe8';
-    ctx.font = '14px system-ui, sans-serif';
-    ctx.fillText('Manage throttle, glide slope, fuel & crosswind across golden dusk.', x0 + 26, y0 + 138);
+    ctx.font = '13px system-ui, sans-serif';
+    ctx.fillText('5 sorties · 28 rings · thermals · drops · crosswind ILS', x0 + 26, y0 + 134);
 
-    // 3 Sortie Cards
+    // 5 Sortie Cards
     SORTIES.forEach((s, idx) => {
-      const cy = y0 + 162 + idx * 112;
+      const cy = y0 + 152 + idx * 82;
       const cw = cardW - 52;
-      const ch = 96;
+      const ch = 72;
       const active = idx === selectedIdx;
-      roundRect(x0 + 26, cy, cw, ch, 10);
-      ctx.fillStyle = active ? 'rgba(255, 174, 56, 0.2)' : 'rgba(20, 29, 46, 0.72)';
+      roundRect(x0 + 26, cy, cw, ch, 9);
+      ctx.fillStyle = active ? 'rgba(255, 174, 56, 0.22)' : 'rgba(20, 29, 46, 0.74)';
       ctx.fill();
       ctx.lineWidth = active ? 2.2 : 1.2;
       ctx.strokeStyle = active ? '#ffb845' : 'rgba(130, 165, 198, 0.32)';
@@ -359,35 +371,35 @@ export function createHud(canvas) {
       hitBoxes.push({ action: 'selectSortie', payload: idx, x: x0 + 26, y: cy, w: cw, h: ch });
 
       ctx.fillStyle = active ? '#ffcb6b' : '#8cb0d4';
-      ctx.font = 'bold 12px monospace';
-      ctx.fillText(`${s.code} · WIND ${s.windKnots} KT · FUEL ${s.startFuel}%`, x0 + 42, cy + 25);
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`${s.code} · WIND ${s.windKnots} KT · FUEL ${s.startFuel}% · ${s.rings.length} RINGS`, x0 + 42, cy + 19);
 
       ctx.fillStyle = '#fff5e0';
-      ctx.font = 'bold 20px system-ui, sans-serif';
-      ctx.fillText(s.name, x0 + 42, cy + 52);
+      ctx.font = 'bold 18px system-ui, sans-serif';
+      ctx.fillText(s.name, x0 + 42, cy + 41);
 
       ctx.fillStyle = '#c0d1e2';
-      ctx.font = '13px system-ui, sans-serif';
-      ctx.fillText(s.subtitle, x0 + 42, cy + 77);
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText(s.subtitle, x0 + 42, cy + 60);
     });
 
     // Fly button
-    const btnY = h - 122;
+    const btnY = h - 114;
     const btnW = cardW - 52;
-    roundRect(x0 + 26, btnY, btnW, 52, 10);
+    roundRect(x0 + 26, btnY, btnW, 48, 10);
     ctx.fillStyle = '#f59e28';
     ctx.fill();
-    hitBoxes.push({ action: 'confirm', x: x0 + 26, y: btnY, w: btnW, h: 52 });
+    hitBoxes.push({ action: 'confirm', x: x0 + 26, y: btnY, w: btnW, h: 48 });
 
     ctx.fillStyle = '#121622';
-    ctx.font = 'bold 20px monospace';
+    ctx.font = 'bold 19px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('LAUNCH SORTIE  [ ENTER ]', x0 + 26 + btnW * 0.5, btnY + 33);
+    ctx.fillText('LAUNCH SORTIE  [ ENTER ]', x0 + 26 + btnW * 0.5, btnY + 30);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#9bb5cf';
-    ctx.font = '12px monospace';
-    ctx.fillText('W/S Pitch · A/D Roll · Shift/Ctrl Thr · F Flaps · G Drop · C Cockpit', x0 + 26, h - 46);
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText('W/S Pitch · A/D Roll · Shift/Ctrl Thr · G Drop · C View', x0 + 26, h - 46);
   }
 
   function drawResultOverlay(w, h, gameState, sim, sortie, targetInfo) {
@@ -415,6 +427,12 @@ export function createHud(canvas) {
       ctx.fillStyle = '#ffcb47';
       ctx.font = 'bold 26px sans-serif';
       ctx.fillText('★'.repeat(stars) + '☆'.repeat(3 - stars), w * 0.5, y0 + 108);
+      if (stars === 3) {
+        fillGlassPanel(w * 0.5 + 72, y0 + 88, 86, 24, 6, '#62f295');
+        ctx.fillStyle = '#62f295';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('S-GRADE', w * 0.5 + 115, y0 + 104);
+      }
     } else {
       ctx.fillStyle = '#d3b6b2';
       ctx.font = '15px system-ui, sans-serif';
@@ -523,37 +541,39 @@ export function createHud(canvas) {
 
     // Vertical glideslope bar (right of center)
     const gx = cx + 178;
-    ctx.strokeStyle = 'rgba(255, 224, 150, 0.55)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 224, 150, 0.72)';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(gx, cy - 58);
-    ctx.lineTo(gx, cy + 58);
+    ctx.moveTo(gx, cy - 62);
+    ctx.lineTo(gx, cy + 62);
     ctx.stroke();
-    ctx.fillStyle = '#5be6d8';
+    ctx.fillStyle = '#ffbe42';
     ctx.beginPath();
-    const gy = cy + gsErr * 46;
-    ctx.moveTo(gx, gy - 7); ctx.lineTo(gx + 7, gy); ctx.lineTo(gx, gy + 7); ctx.lineTo(gx - 7, gy);
+    const gy = cy + gsErr * 48;
+    ctx.moveTo(gx, gy - 8); ctx.lineTo(gx + 8, gy); ctx.lineTo(gx, gy + 8); ctx.lineTo(gx - 8, gy);
     ctx.closePath();
     ctx.fill();
-    ctx.font = 'bold 11px monospace';
+    ctx.fillStyle = '#5be6d8';
+    ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('GS', gx + 12, cy + 4);
+    ctx.fillText('GS', gx + 13, cy + 4);
 
     // Horizontal localizer bar (below center horizon above glare shield)
-    const ly = h * 0.5 - 32;
-    ctx.strokeStyle = 'rgba(255, 224, 150, 0.55)';
+    const ly = h * 0.5 - 30;
+    ctx.strokeStyle = 'rgba(255, 224, 150, 0.72)';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(cx - 72, ly);
-    ctx.lineTo(cx + 72, ly);
+    ctx.moveTo(cx - 80, ly);
+    ctx.lineTo(cx + 80, ly);
     ctx.stroke();
-    const lx = cx - locErr * 58;
+    const lx = cx - locErr * 64;
     ctx.fillStyle = '#62f295';
     ctx.beginPath();
-    ctx.moveTo(lx, ly - 7); ctx.lineTo(lx + 7, ly); ctx.lineTo(lx, ly + 7); ctx.lineTo(lx - 7, ly);
+    ctx.moveTo(lx, ly - 8); ctx.lineTo(lx + 8, ly); ctx.lineTo(lx, ly + 8); ctx.lineTo(lx - 8, ly);
     ctx.closePath();
     ctx.fill();
     ctx.textAlign = 'center';
-    ctx.fillText('ILS LOC', cx, ly - 12);
+    ctx.fillText('ILS LOC', cx, ly - 13);
   }
 
   function render({ sim, sortie, targetInfo, gameState, cameraMode, selectedSortieIdx, bannerText, paused, braking, targetScreen, rivalInfo }) {
@@ -589,7 +609,7 @@ export function createHud(canvas) {
     const fpm = Math.round(sim.vy * MS_TO_FPM);
 
     // Score, Chain & Rival pill top-right
-    fillGlassPanel(w - 190, 16, 172, 62, 8, 'rgba(255, 198, 112, 0.45)');
+    fillGlassPanel(w - 196, 16, 178, 74, 8, 'rgba(255, 198, 112, 0.45)');
     ctx.textAlign = 'right';
     ctx.fillStyle = '#9bb5d1';
     ctx.font = 'bold 11px monospace';
@@ -598,18 +618,30 @@ export function createHud(canvas) {
     ctx.font = 'bold 21px monospace';
     ctx.fillText(String(sim.score || 0).padStart(4, '0'), w - 30, 54);
     if (rivalInfo && cameraMode !== 'cockpit') {
-      ctx.fillStyle = '#ff998a';
+      ctx.fillStyle = '#ffb39e';
       ctx.font = 'bold 11px monospace';
       ctx.fillText(`RIVAL ${rivalInfo.distToPlayer}M AHEAD`, w - 30, 71);
+      ctx.fillStyle = '#5be6d8';
+      ctx.fillText(`WIND ${String(sortie.windKnots || 0).padStart(2, '0')}KT · ${sortie.code}`, w - 30, 84);
     }
 
-    if (sortie.id === 'lighthouse' && cameraMode !== 'cockpit') {
-      fillGlassPanel(18, 16, 166, 36, 8, '#5be6d8');
+    if (sortie.id === 'lighthouse' || sortie.id === 'relay') {
+      fillGlassPanel(18, 16, 176, 36, 8, '#5be6d8');
       ctx.textAlign = 'center';
       ctx.fillStyle = '#5be6d8';
       ctx.font = 'bold 12px monospace';
-      ctx.fillText('SUPPLY DROP  [ G ]', 101, 38);
+      ctx.fillText('SUPPLY DROP  [ G ]', 106, 38);
     }
+
+    // Real-time G-load & bank angle telemetry badge top-left below drop badge
+    const gLoad = (1 + Math.max(0, Math.sin(Math.abs(sim.roll)) * 0.85) * Math.min(1.2, sim.speed / 44)).toFixed(1);
+    const bankDeg = Math.round((sim.roll * 180) / Math.PI);
+    fillGlassPanel(18, sortie.id === 'lighthouse' || sortie.id === 'relay' ? 58 : 16, 176, 32, 8, 'rgba(130, 190, 235, 0.35)');
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#b9d9f6';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(`BNK ${bankDeg >= 0 ? '+' : ''}${bankDeg}°  G ${gLoad}  ${sim.inThermal ? 'THERMAL ↑' : 'AIR'}`,
+      106, sortie.id === 'lighthouse' || sortie.id === 'relay' ? 79 : 37);
 
     drawHeadingTape(w, hdgDeg, targetInfo ? targetInfo.bearingDeg : hdgDeg);
 
